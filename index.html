@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Simplex Profissional - Passo a Passo</title>
+    <style>
+        :root {
+            --bg: #f8f9fa; --card: #ffffff; --text: #212529; 
+            --primary: #0d6efd; --border: #dee2e6; --accent: #198754;
+            --highlight-row: rgba(25, 135, 84, 0.15);
+            --highlight-col: rgba(13, 110, 253, 0.1);
+        }
+        [data-theme="dark"] {
+            --bg: #121212; --card: #1e1e1e; --text: #e0e0e0; 
+            --primary: #3700b3; --border: #333; --accent: #03dac6;
+            --highlight-row: rgba(3, 218, 198, 0.2);
+            --highlight-col: rgba(187, 134, 252, 0.15);
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); padding: 20px; transition: 0.3s; }
+        .container { background: var(--card); padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); max-width: 1100px; margin: auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid var(--border); padding-bottom: 10px; }
+        .controls { display: flex; gap: 15px; margin-bottom: 25px; align-items: center; flex-wrap: wrap; padding: 20px; background: rgba(0,0,0,0.03); border-radius: 8px; }
+        input, select { padding: 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--card); color: var(--text); }
+        button { padding: 10px 20px; cursor: pointer; background: var(--primary); color: white; border: none; border-radius: 4px; font-weight: 600; }
+        .tableau-wrapper { overflow-x: auto; margin: 20px 0; border: 1px solid var(--border); border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        th { background: var(--primary); color: white; padding: 12px; }
+        td { border: 1px solid var(--border); padding: 10px; text-align: center; }
+        .pivot-row { background: var(--highlight-row); }
+        .pivot-cell { background: var(--accent) !important; color: white; font-weight: bold; }
+        .result-card { border: 2px solid var(--accent); padding: 20px; border-radius: 8px; margin-top: 30px; display: none; background: rgba(25, 135, 84, 0.05); }
+        .solucao-box { display: flex; gap: 20px; margin-top: 15px; flex-wrap: wrap; }
+        .val-card { background: var(--card); border: 1px solid var(--border); padding: 15px; border-radius: 6px; flex: 1; min-width: 200px; text-align: center; }
+        .val-card h4 { margin: 0 0 10px 0; color: var(--primary); }
+        .theme-btn { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    </style>
+</head>
+<body data-theme="light">
+
+<div class="container">
+    <div class="header">
+        <h2>Simplex Solver Integrado</h2>
+        <button class="theme-btn" onclick="document.body.dataset.theme = document.body.dataset.theme === 'light' ? 'dark' : 'light'">🌓 Trocar Tema</button>
+    </div>
+
+    <div class="controls">
+        <label>Variáveis:</label> <input type="number" id="nVars" value="2" style="width: 50px">
+        <label>Restrições:</label> <input type="number" id="nRest" value="2" style="width: 50px">
+        <select id="tipoObj"><option value="max">Maximizar</option><option value="min">Minimizar</option></select>
+        <button onclick="gerarCampos()">Configurar</button>
+    </div>
+
+    <div id="input-area"></div>
+    <button id="solve-btn" style="display:none; width: 100%; margin-top:20px;" onclick="executarSimplex()">Resolver Agora</button>
+
+    <div id="passos"></div>
+    
+    <div id="resultado-final" class="result-card">
+        <h3>🎯 Conclusão da Solução</h3>
+        <div id="res-texto"></div>
+    </div>
+</div>
+
+<script>
+    const M_VAL = 10000;
+
+    function gerarCampos() {
+        const nv = parseInt(document.getElementById('nVars').value);
+        const nr = parseInt(document.getElementById('nRest').value);
+        let html = '<h3>Função Objetivo</h3><div class="controls" style="background:none; border: 1px solid var(--border)">';
+        for(let i=0; i<nv; i++) html += `<div>x${i+1}: <input type="number" class="obj-c" value="0" step="any"></div>`;
+        html += '</div><h3>Restrições</h3>';
+        for(let i=0; i<nr; i++) {
+            html += `<div class="controls" style="background:none; border-bottom: 1px solid var(--border); margin-bottom:5px;">`;
+            for(let j=0; j<nv; j++) html += `<div><input type="number" class="rest-c-${i}" value="0" step="any" style="width:60px"> x${j+1}</div>`;
+            html += `<div><select class="op-${i}"><option value="<=">&le;</option><option value=">=">&ge;</option><option value="=">=</option></select></div>`;
+            html += `<div>RHS: <input type="number" class="rhs-${i}" value="0" step="any" style="width:60px"></div></div>`;
+        }
+        document.getElementById('input-area').innerHTML = html;
+        document.getElementById('solve-btn').style.display = 'block';
+    }
+
+    function renderTabela(tab, titulo, pRow, pCol, colNames) {
+        let html = `<h4>${titulo}</h4><div class="tableau-wrapper"><table><thead><tr><th>Base</th>`;
+        colNames.forEach(name => html += `<th>${name}</th>`);
+        html += `<th>RHS</th></tr></thead><tbody>`;
+        for(let i = 0; i < tab.length; i++) {
+            html += `<tr class="${i === pRow ? 'pivot-row' : ''}">`;
+            html += `<td style="font-weight:bold">${i === tab.length-1 ? 'Z' : 'L'+(i+1)}</td>`;
+            for(let j = 0; j < tab[i].length; j++) {
+                let cl = (j === pCol) ? 'style="background: var(--highlight-col)"' : '';
+                if(i === pRow && j === pCol) cl = 'class="pivot-cell"';
+                html += `<td ${cl}>${tab[i][j].toFixed(2)}</td>`;
+            }
+            html += `</tr>`;
+        }
+        return html + `</tbody></table></div>`;
+    }
+
+    function executarSimplex() {
+        const nv = parseInt(document.getElementById('nVars').value);
+        const nr = parseInt(document.getElementById('nRest').value);
+        const tipo = document.getElementById('tipoObj').value;
+        const passosDiv = document.getElementById('passos');
+        passosDiv.innerHTML = '<hr><h3>Iterações do Simplex</h3>';
+
+        let c = Array.from(document.querySelectorAll('.obj-c')).map(el => parseFloat(el.value));
+        if(tipo === 'max') c = c.map(x => -x);
+
+        let colNames = [];
+        for(let i=1; i<=nv; i++) colNames.push(`x${i}`);
+
+        let tableau = [], slackCount = 0, artifCount = 0, restricoes = [];
+        for(let i=0; i<nr; i++) {
+            restricoes.push({
+                coeffs: Array.from(document.querySelectorAll(`.rest-c-${i}`)).map(el => parseFloat(el.value)),
+                op: document.querySelector(`.op-${i}`).value,
+                rhs: parseFloat(document.querySelector(`.rhs-${i}`).value)
+            });
+            if(restricoes[i].op === '<=') slackCount++;
+            else if(restricoes[i].op === '>=') { slackCount++; artifCount++; }
+            else artifCount++;
+        }
+
+        for(let i=1; i<=slackCount; i++) colNames.push(`f${i}`);
+        for(let i=1; i<=artifCount; i++) colNames.push(`a${i}`);
+
+        const totalCols = nv + slackCount + artifCount;
+        let sPtr = nv, aPtr = nv + slackCount, artifRows = [];
+
+        for(let i=0; i<nr; i++) {
+            let row = new Array(totalCols + 1).fill(0);
+            restricoes[i].coeffs.forEach((v, idx) => row[idx] = v);
+            row[totalCols] = restricoes[i].rhs;
+            if(restricoes[i].op === '<=') row[sPtr++] = 1;
+            else if(restricoes[i].op === '>=') { row[sPtr++] = -1; row[aPtr] = 1; artifRows.push({r: i, c: aPtr++}); }
+            else { row[aPtr] = 1; artifRows.push({r: i, c: aPtr++}); }
+            tableau.push(row);
+        }
+
+        let zRow = new Array(totalCols + 1).fill(0);
+        c.forEach((v, i) => zRow[i] = v);
+        artifRows.forEach(item => {
+            zRow[item.c] = M_VAL;
+            for(let j=0; j<=totalCols; j++) zRow[j] -= M_VAL * tableau[item.r][j];
+        });
+        tableau.push(zRow);
+
+        let iter = 0;
+        while(iter < 15) {
+            let pCol = -1, minC = -0.0001;
+            for(let j=0; j<totalCols; j++) if(tableau[nr][j] < minC) { minC = tableau[nr][j]; pCol = j; }
+            if(pCol === -1) { passosDiv.innerHTML += renderTabela(tableau, "Tableau Final (Ótimo)", -1, -1, colNames); break; }
+            let pRow = -1, minRatio = Infinity;
+            for(let i=0; i<nr; i++) if(tableau[i][pCol] > 0.0001) {
+                let r = tableau[i][totalCols] / tableau[i][pCol];
+                if(r < minRatio) { minRatio = r; pRow = i; }
+            }
+            passosDiv.innerHTML += renderTabela(tableau, `Iteração ${iter}`, pRow, pCol, colNames);
+            if(pRow === -1) { alert("Solução Ilimitada"); return; }
+            let pv = tableau[pRow][pCol];
+            for(let j=0; j<=totalCols; j++) tableau[pRow][j] /= pv;
+            for(let i=0; i<=nr; i++) if(i !== pRow) {
+                let f = tableau[i][pCol];
+                for(let j=0; j<=totalCols; j++) tableau[i][j] -= f * tableau[pRow][j];
+            }
+            iter++;
+        }
+
+        const resDiv = document.getElementById('resultado-final');
+        resDiv.style.display = 'block';
+        
+        // --- AS DUAS SOLUÇÕES ---
+        let zMatematico = tableau[nr][totalCols]; // Valor bruto do Tableau
+        let zReal = (tipo === 'max' ? -zMatematico : zMatematico); // Valor corrigido (Lucro/Custo)
+
+        let html = `
+            <div class="solucao-box">
+                <div class="val-card">
+                    <h4>Valor no Tableau (Z)</h4>
+                    <p style="font-size: 1.5rem; font-weight: bold; color: ${zMatematico < 0 ? '#d9534f' : '#5cb85c'}">
+                        ${zMatematico.toFixed(2)}
+                    </p>
+                    <small>Valor técnico da linha Z</small>
+                </div>
+                <div class="val-card" style="border: 2px solid var(--accent)">
+                    <h4>Solução Real (Objetivo)</h4>
+                    <p style="font-size: 1.5rem; font-weight: bold; color: var(--accent)">
+                        ${zReal.toFixed(2)}
+                    </p>
+                    <small>Resultado Final do Problema</small>
+                </div>
+            </div>
+            <h4 style="margin-top:20px">Variáveis de Decisão:</h4>
+            <div class="solucao-box">`;
+
+        for(let j=0; j<nv; j++) {
+            let val = 0;
+            let col = tableau.slice(0, nr).map(r => r[j]);
+            let ones = col.filter(v => Math.abs(v-1) < 0.001);
+            let zeros = col.filter(v => Math.abs(v) < 0.001);
+            if(ones.length === 1 && (ones.length + zeros.length) === nr) {
+                val = tableau[col.findIndex(v => Math.abs(v-1) < 0.001)][totalCols];
+            }
+            html += `<div class="val-card"><strong>x${j+1}</strong> = ${val.toFixed(2)}</div>`;
+        }
+        
+        document.getElementById('res-texto').innerHTML = html + `</div>`;
+        resDiv.scrollIntoView({ behavior: 'smooth' });
+    }
+</script>
+</body>
+</html>
