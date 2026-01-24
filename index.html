@@ -1,213 +1,940 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <title>Simplex Profissional - Passo a Passo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Método Simplex - Pesquisa Operacional</title>
     <style>
-        :root {
-            --bg: #f8f9fa; --card: #ffffff; --text: #212529; 
-            --primary: #0d6efd; --border: #dee2e6; --accent: #198754;
-            --highlight-row: rgba(25, 135, 84, 0.15);
-            --highlight-col: rgba(13, 110, 253, 0.1);
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
-        [data-theme="dark"] {
-            --bg: #121212; --card: #1e1e1e; --text: #e0e0e0; 
-            --primary: #3700b3; --border: #333; --accent: #03dac6;
-            --highlight-row: rgba(3, 218, 198, 0.2);
-            --highlight-col: rgba(187, 134, 252, 0.15);
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
         }
-        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); padding: 20px; transition: 0.3s; }
-        .container { background: var(--card); padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); max-width: 1100px; margin: auto; }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid var(--border); padding-bottom: 10px; }
-        .controls { display: flex; gap: 15px; margin-bottom: 25px; align-items: center; flex-wrap: wrap; padding: 20px; background: rgba(0,0,0,0.03); border-radius: 8px; }
-        input, select { padding: 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--card); color: var(--text); }
-        button { padding: 10px 20px; cursor: pointer; background: var(--primary); color: white; border: none; border-radius: 4px; font-weight: 600; }
-        .tableau-wrapper { overflow-x: auto; margin: 20px 0; border: 1px solid var(--border); border-radius: 8px; }
-        table { width: 100%; border-collapse: collapse; min-width: 600px; }
-        th { background: var(--primary); color: white; padding: 12px; }
-        td { border: 1px solid var(--border); padding: 10px; text-align: center; }
-        .pivot-row { background: var(--highlight-row); }
-        .pivot-cell { background: var(--accent) !important; color: white; font-weight: bold; }
-        .result-card { border: 2px solid var(--accent); padding: 20px; border-radius: 8px; margin-top: 30px; display: none; background: rgba(25, 135, 84, 0.05); }
-        .solucao-box { display: flex; gap: 20px; margin-top: 15px; flex-wrap: wrap; }
-        .val-card { background: var(--card); border: 1px solid var(--border); padding: 15px; border-radius: 6px; flex: 1; min-width: 200px; text-align: center; }
-        .val-card h4 { margin: 0 0 10px 0; color: var(--primary); }
-        .theme-btn { background: transparent; color: var(--text); border: 1px solid var(--border); }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px;
+        }
+
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.9em;
+        }
+
+        .input-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .constraint-inputs {
+            display: grid;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .constraint-row {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .constraint-row h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .coefficients {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        .coefficients input {
+            flex: 1;
+            min-width: 80px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .results {
+            margin-top: 30px;
+        }
+
+        .iteration {
+            margin-bottom: 50px;
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            border-left: 5px solid #667eea;
+        }
+
+        .iteration h3 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .iteration-info {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            color: #555;
+            border-left: 4px solid #764ba2;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            font-size: 0.9em;
+        }
+
+        th, td {
+            padding: 10px 8px;
+            text-align: center;
+            border: 1px solid #e0e0e0;
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+            font-size: 0.85em;
+        }
+
+        tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        .pivot {
+            background: #ffd700 !important;
+            font-weight: bold;
+            color: #000;
+        }
+
+        .z-row {
+            background: #e3f2fd !important;
+            font-weight: bold;
+        }
+
+        .cz-row {
+            background: #fff3e0 !important;
+            font-weight: bold;
+        }
+
+        .nl-row {
+            background: #c8e6c9 !important;
+            font-style: italic;
+        }
+
+        .calc-row {
+            background: #f3e5f5 !important;
+            font-size: 0.85em;
+        }
+
+        .final-result {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        .final-result h2 {
+            margin-bottom: 15px;
+            font-size: 1.8em;
+        }
+
+        .final-result p {
+            font-size: 1.1em;
+            margin: 8px 0;
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+
+        .warning-box {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+
+        .step-title {
+            background: #764ba2;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin: 20px 0 10px 0;
+            font-weight: bold;
+        }
     </style>
 </head>
-<body data-theme="light">
-
-<div class="container">
-    <div class="header">
-        <h2>Simplex Solver Integrado</h2>
-        <button class="theme-btn" onclick="document.body.dataset.theme = document.body.dataset.theme === 'light' ? 'dark' : 'light'">🌓 Trocar Tema</button>
-    </div>
-
-    <div class="controls">
-        <label>Variáveis:</label> <input type="number" id="nVars" value="2" style="width: 50px">
-        <label>Restrições:</label> <input type="number" id="nRest" value="2" style="width: 50px">
-        <select id="tipoObj"><option value="max">Maximizar</option><option value="min">Minimizar</option></select>
-        <button onclick="gerarCampos()">Configurar</button>
-    </div>
-
-    <div id="input-area"></div>
-    <button id="solve-btn" style="display:none; width: 100%; margin-top:20px;" onclick="executarSimplex()">Resolver Agora</button>
-
-    <div id="passos"></div>
-    
-    <div id="resultado-final" class="result-card">
-        <h3>🎯 Conclusão da Solução</h3>
-        <div id="res-texto"></div>
-    </div>
-</div>
-
-<script>
-    const M_VAL = 10000;
-
-    function gerarCampos() {
-        const nv = parseInt(document.getElementById('nVars').value);
-        const nr = parseInt(document.getElementById('nRest').value);
-        let html = '<h3>Função Objetivo</h3><div class="controls" style="background:none; border: 1px solid var(--border)">';
-        for(let i=0; i<nv; i++) html += `<div>x${i+1}: <input type="number" class="obj-c" value="0" step="any"></div>`;
-        html += '</div><h3>Restrições</h3>';
-        for(let i=0; i<nr; i++) {
-            html += `<div class="controls" style="background:none; border-bottom: 1px solid var(--border); margin-bottom:5px;">`;
-            for(let j=0; j<nv; j++) html += `<div><input type="number" class="rest-c-${i}" value="0" step="any" style="width:60px"> x${j+1}</div>`;
-            html += `<div><select class="op-${i}"><option value="<=">&le;</option><option value=">=">&ge;</option><option value="=">=</option></select></div>`;
-            html += `<div>RHS: <input type="number" class="rhs-${i}" value="0" step="any" style="width:60px"></div></div>`;
-        }
-        document.getElementById('input-area').innerHTML = html;
-        document.getElementById('solve-btn').style.display = 'block';
-    }
-
-    function renderTabela(tab, titulo, pRow, pCol, colNames) {
-        let html = `<h4>${titulo}</h4><div class="tableau-wrapper"><table><thead><tr><th>Base</th>`;
-        colNames.forEach(name => html += `<th>${name}</th>`);
-        html += `<th>RHS</th></tr></thead><tbody>`;
-        for(let i = 0; i < tab.length; i++) {
-            html += `<tr class="${i === pRow ? 'pivot-row' : ''}">`;
-            html += `<td style="font-weight:bold">${i === tab.length-1 ? 'Z' : 'L'+(i+1)}</td>`;
-            for(let j = 0; j < tab[i].length; j++) {
-                let cl = (j === pCol) ? 'style="background: var(--highlight-col)"' : '';
-                if(i === pRow && j === pCol) cl = 'class="pivot-cell"';
-                html += `<td ${cl}>${tab[i][j].toFixed(2)}</td>`;
-            }
-            html += `</tr>`;
-        }
-        return html + `</tbody></table></div>`;
-    }
-
-    function executarSimplex() {
-        const nv = parseInt(document.getElementById('nVars').value);
-        const nr = parseInt(document.getElementById('nRest').value);
-        const tipo = document.getElementById('tipoObj').value;
-        const passosDiv = document.getElementById('passos');
-        passosDiv.innerHTML = '<hr><h3>Iterações do Simplex</h3>';
-
-        let c = Array.from(document.querySelectorAll('.obj-c')).map(el => parseFloat(el.value));
-        if(tipo === 'max') c = c.map(x => -x);
-
-        let colNames = [];
-        for(let i=1; i<=nv; i++) colNames.push(`x${i}`);
-
-        let tableau = [], slackCount = 0, artifCount = 0, restricoes = [];
-        for(let i=0; i<nr; i++) {
-            restricoes.push({
-                coeffs: Array.from(document.querySelectorAll(`.rest-c-${i}`)).map(el => parseFloat(el.value)),
-                op: document.querySelector(`.op-${i}`).value,
-                rhs: parseFloat(document.querySelector(`.rhs-${i}`).value)
-            });
-            if(restricoes[i].op === '<=') slackCount++;
-            else if(restricoes[i].op === '>=') { slackCount++; artifCount++; }
-            else artifCount++;
-        }
-
-        for(let i=1; i<=slackCount; i++) colNames.push(`f${i}`);
-        for(let i=1; i<=artifCount; i++) colNames.push(`a${i}`);
-
-        const totalCols = nv + slackCount + artifCount;
-        let sPtr = nv, aPtr = nv + slackCount, artifRows = [];
-
-        for(let i=0; i<nr; i++) {
-            let row = new Array(totalCols + 1).fill(0);
-            restricoes[i].coeffs.forEach((v, idx) => row[idx] = v);
-            row[totalCols] = restricoes[i].rhs;
-            if(restricoes[i].op === '<=') row[sPtr++] = 1;
-            else if(restricoes[i].op === '>=') { row[sPtr++] = -1; row[aPtr] = 1; artifRows.push({r: i, c: aPtr++}); }
-            else { row[aPtr] = 1; artifRows.push({r: i, c: aPtr++}); }
-            tableau.push(row);
-        }
-
-        let zRow = new Array(totalCols + 1).fill(0);
-        c.forEach((v, i) => zRow[i] = v);
-        artifRows.forEach(item => {
-            zRow[item.c] = M_VAL;
-            for(let j=0; j<=totalCols; j++) zRow[j] -= M_VAL * tableau[item.r][j];
-        });
-        tableau.push(zRow);
-
-        let iter = 0;
-        while(iter < 15) {
-            let pCol = -1, minC = -0.0001;
-            for(let j=0; j<totalCols; j++) if(tableau[nr][j] < minC) { minC = tableau[nr][j]; pCol = j; }
-            if(pCol === -1) { passosDiv.innerHTML += renderTabela(tableau, "Tableau Final (Ótimo)", -1, -1, colNames); break; }
-            let pRow = -1, minRatio = Infinity;
-            for(let i=0; i<nr; i++) if(tableau[i][pCol] > 0.0001) {
-                let r = tableau[i][totalCols] / tableau[i][pCol];
-                if(r < minRatio) { minRatio = r; pRow = i; }
-            }
-            passosDiv.innerHTML += renderTabela(tableau, `Iteração ${iter}`, pRow, pCol, colNames);
-            if(pRow === -1) { alert("Solução Ilimitada"); return; }
-            let pv = tableau[pRow][pCol];
-            for(let j=0; j<=totalCols; j++) tableau[pRow][j] /= pv;
-            for(let i=0; i<=nr; i++) if(i !== pRow) {
-                let f = tableau[i][pCol];
-                for(let j=0; j<=totalCols; j++) tableau[i][j] -= f * tableau[pRow][j];
-            }
-            iter++;
-        }
-
-        const resDiv = document.getElementById('resultado-final');
-        resDiv.style.display = 'block';
+<body>
+    <div class="container">
+        <h1>📊 Método Simplex - Pesquisa Operacional</h1>
+        <p class="subtitle">Método Tableau com Variáveis de Folga (e) e Artificiais (a)</p>
         
-        // --- AS DUAS SOLUÇÕES ---
-        let zMatematico = tableau[nr][totalCols]; // Valor bruto do Tableau
-        let zReal = (tipo === 'max' ? -zMatematico : zMatematico); // Valor corrigido (Lucro/Custo)
-
-        let html = `
-            <div class="solucao-box">
-                <div class="val-card">
-                    <h4>Valor no Tableau (Z)</h4>
-                    <p style="font-size: 1.5rem; font-weight: bold; color: ${zMatematico < 0 ? '#d9534f' : '#5cb85c'}">
-                        ${zMatematico.toFixed(2)}
-                    </p>
-                    <small>Valor técnico da linha Z</small>
-                </div>
-                <div class="val-card" style="border: 2px solid var(--accent)">
-                    <h4>Solução Real (Objetivo)</h4>
-                    <p style="font-size: 1.5rem; font-weight: bold; color: var(--accent)">
-                        ${zReal.toFixed(2)}
-                    </p>
-                    <small>Resultado Final do Problema</small>
-                </div>
+        <div class="input-section">
+            <div class="form-group">
+                <label>Tipo de Otimização:</label>
+                <select id="optType">
+                    <option value="max">Maximizar</option>
+                    <option value="min">Minimizar</option>
+                </select>
             </div>
-            <h4 style="margin-top:20px">Variáveis de Decisão:</h4>
-            <div class="solucao-box">`;
 
-        for(let j=0; j<nv; j++) {
-            let val = 0;
-            let col = tableau.slice(0, nr).map(r => r[j]);
-            let ones = col.filter(v => Math.abs(v-1) < 0.001);
-            let zeros = col.filter(v => Math.abs(v) < 0.001);
-            if(ones.length === 1 && (ones.length + zeros.length) === nr) {
-                val = tableau[col.findIndex(v => Math.abs(v-1) < 0.001)][totalCols];
+            <div class="form-group">
+                <label>Número de Variáveis de Decisão:</label>
+                <input type="number" id="numVars" min="2" max="5" value="2">
+            </div>
+
+            <div class="form-group">
+                <label>Número de Restrições:</label>
+                <input type="number" id="numConstraints" min="1" max="5" value="3">
+            </div>
+
+            <div class="form-group">
+                <label>Coeficientes da Função Objetivo (Z):</label>
+                <div id="objectiveInputs" class="coefficients"></div>
+            </div>
+
+            <div class="form-group">
+                <label>Restrições:</label>
+                <div id="constraintInputs" class="constraint-inputs"></div>
+            </div>
+
+            <button onclick="solve()">🚀 Resolver pelo Método Simplex</button>
+        </div>
+
+        <div id="results" class="results"></div>
+    </div>
+
+    <script>
+        let numVars = 2;
+        let numConstraints = 3;
+
+        function updateInputs() {
+            numVars = parseInt(document.getElementById('numVars').value);
+            numConstraints = parseInt(document.getElementById('numConstraints').value);
+
+            const objDiv = document.getElementById('objectiveInputs');
+            objDiv.innerHTML = '';
+            for (let i = 0; i < numVars; i++) {
+                objDiv.innerHTML += `<input type="number" id="c${i}" placeholder="x${i+1}" value="${i === 0 ? 3 : 2}">`;
             }
-            html += `<div class="val-card"><strong>x${j+1}</strong> = ${val.toFixed(2)}</div>`;
+
+            const constDiv = document.getElementById('constraintInputs');
+            constDiv.innerHTML = '';
+            for (let i = 0; i < numConstraints; i++) {
+                let row = `<div class="constraint-row">
+                    <h4>Restrição ${i + 1}</h4>
+                    <div class="coefficients">`;
+                
+                for (let j = 0; j < numVars; j++) {
+                    let defaultVal = 1;
+                    if (i === 0) defaultVal = j === 0 ? 2 : 1;
+                    if (i === 1) defaultVal = j === 0 ? 1 : 2;
+                    if (i === 2) defaultVal = j === 0 ? 1 : 1;
+                    row += `<input type="number" id="a${i}_${j}" placeholder="x${j+1}" value="${defaultVal}">`;
+                }
+                
+                row += `</div>
+                    <div class="coefficients">
+                        <select id="sign${i}">
+                            <option value="<=" ${i === 0 ? 'selected' : ''}>≤</option>
+                            <option value=">=" ${i === 1 || i === 2 ? 'selected' : ''}>≥</option>
+                            <option value="=">=</option>
+                        </select>
+                        <input type="number" id="b${i}" placeholder="RHS" value="${i === 0 ? 18 : i === 1 ? 10 : 8}">
+                    </div>
+                </div>`;
+                constDiv.innerHTML += row;
+            }
         }
-        
-        document.getElementById('res-texto').innerHTML = html + `</div>`;
-        resDiv.scrollIntoView({ behavior: 'smooth' });
-    }
-</script>
+
+        function solve() {
+            const optType = document.getElementById('optType').value;
+            
+            const c = [];
+            for (let i = 0; i < numVars; i++) {
+                c.push(parseFloat(document.getElementById(`c${i}`).value) || 0);
+            }
+
+            const constraints = [];
+            for (let i = 0; i < numConstraints; i++) {
+                const row = [];
+                for (let j = 0; j < numVars; j++) {
+                    row.push(parseFloat(document.getElementById(`a${i}_${j}`).value) || 0);
+                }
+                const sign = document.getElementById(`sign${i}`).value;
+                const rhs = parseFloat(document.getElementById(`b${i}`).value) || 0;
+                constraints.push({ coeffs: row, sign, rhs });
+            }
+
+            const result = simplex(c, constraints, optType);
+            displayResults(result);
+        }
+
+        function simplex(c, constraints, optType) {
+            const iterations = [];
+            let slackCount = 0;
+            let artificialCount = 0;
+            const varTypes = {};
+            
+            const m = constraints.length;
+            const n = c.length;
+            
+            let totalVars = n;
+            const slackVars = [];
+            const artificialVars = [];
+            let currentSlackIdx = n;
+            
+            for (let i = 0; i < m; i++) {
+                if (constraints[i].sign === '<=') {
+                    currentSlackIdx++;
+                } else if (constraints[i].sign === '>=') {
+                    currentSlackIdx++;
+                }
+            }
+            
+            let slackIdx = n;
+            let artIdx = currentSlackIdx;
+            
+            for (let i = 0; i < m; i++) {
+                if (constraints[i].sign === '<=') {
+                    slackVars.push(slackIdx);
+                    varTypes[slackIdx] = `e${slackCount + 1}`;
+                    slackCount++;
+                    slackIdx++;
+                    totalVars = Math.max(totalVars, slackIdx);
+                } else if (constraints[i].sign === '>=') {
+                    slackVars.push(slackIdx);
+                    varTypes[slackIdx] = `e${slackCount + 1}`;
+                    slackCount++;
+                    slackIdx++;
+                    
+                    artificialVars.push(artIdx);
+                    varTypes[artIdx] = `a${artificialCount + 1}`;
+                    artificialCount++;
+                    artIdx++;
+                    totalVars = Math.max(totalVars, artIdx);
+                } else {
+                    artificialVars.push(artIdx);
+                    varTypes[artIdx] = `a${artificialCount + 1}`;
+                    artificialCount++;
+                    artIdx++;
+                    totalVars = Math.max(totalVars, artIdx);
+                }
+            }
+
+            const tableau = [];
+            const basis = [];
+            const cBasis = []; // Array de objetos {numeric: valor, hasM: boolean}
+            
+            for (let i = 0; i < m; i++) {
+                const row = new Array(totalVars + 1).fill(0);
+                for (let j = 0; j < n; j++) {
+                    row[j] = constraints[i].coeffs[j];
+                }
+                row[totalVars] = constraints[i].rhs;
+                
+                if (constraints[i].sign === '<=') {
+                    const slackVarIdx = n + i;
+                    row[slackVarIdx] = 1;
+                    basis.push(slackVarIdx);
+                    cBasis.push({numeric: 0, M: 0});
+                } else if (constraints[i].sign === '>=') {
+                    const slackVarIdx = n + i;
+                    row[slackVarIdx] = -1;
+                    
+                    let artVarIdx = -1;
+                    for (let k = 0; k < artificialVars.length; k++) {
+                        const varIdx = artificialVars[k];
+                        let used = false;
+                        for (let b = 0; b < basis.length; b++) {
+                            if (basis[b] === varIdx) {
+                                used = true;
+                                break;
+                            }
+                        }
+                        if (!used) {
+                            artVarIdx = varIdx;
+                            break;
+                        }
+                    }
+                    
+                    if (artVarIdx !== -1) {
+                        row[artVarIdx] = 1;
+                        basis.push(artVarIdx);
+                        cBasis.push({numeric: 0, M: 1});
+                    }
+                } else {
+                    let artVarIdx = -1;
+                    for (let k = 0; k < artificialVars.length; k++) {
+                        const varIdx = artificialVars[k];
+                        let used = false;
+                        for (let b = 0; b < basis.length; b++) {
+                            if (basis[b] === varIdx) {
+                                used = true;
+                                break;
+                            }
+                        }
+                        if (!used) {
+                            artVarIdx = varIdx;
+                            break;
+                        }
+                    }
+                    
+                    if (artVarIdx !== -1) {
+                        row[artVarIdx] = 1;
+                        basis.push(artVarIdx);
+                        cBasis.push({numeric: 0, M: 1});
+                    }
+                }
+                
+                tableau.push(row);
+            }
+            
+            // Criar vetor C para todas as variáveis (com M simbólico)
+            const cVector = [];
+            for (let i = 0; i < n; i++) {
+                cVector.push({numeric: c[i], M: 0});
+            }
+            // Variáveis de folga
+            for (let i = n; i < totalVars; i++) {
+                if (artificialVars.includes(i)) {
+                    cVector.push({numeric: 0, M: 1}); // M
+                } else {
+                    cVector.push({numeric: 0, M: 0}); // 0
+                }
+            }
+
+            let iteration = 0;
+            const maxIterations = 50;
+
+            while (iteration < maxIterations) {
+                // Calcular linha Z (com M simbólico)
+                const zRow = [];
+                for (let j = 0; j < totalVars; j++) {
+                    let numericSum = 0;
+                    let mSum = 0;
+                    for (let i = 0; i < m; i++) {
+                        numericSum += cBasis[i].numeric * tableau[i][j];
+                        mSum += cBasis[i].M * tableau[i][j];
+                    }
+                    zRow.push({numeric: numericSum, M: mSum});
+                }
+                // Z value
+                let zNumeric = 0;
+                let zM = 0;
+                for (let i = 0; i < m; i++) {
+                    zNumeric += cBasis[i].numeric * tableau[i][totalVars];
+                    zM += cBasis[i].M * tableau[i][totalVars];
+                }
+                zRow.push({numeric: zNumeric, M: zM});
+
+                // Calcular linha C - Z
+                const czRow = [];
+                for (let j = 0; j < totalVars; j++) {
+                    czRow.push({
+                        numeric: cVector[j].numeric - zRow[j].numeric,
+                        M: cVector[j].M - zRow[j].M
+                    });
+                }
+                czRow.push({numeric: 0, M: 0});
+
+                iterations.push({
+                    iteration: iteration,
+                    tableau: tableau.map(row => [...row]),
+                    basis: [...basis],
+                    cBasis: cBasis.map(c => ({...c})),
+                    zRow: zRow.map(z => ({...z})),
+                    czRow: czRow.map(cz => ({...cz})),
+                    varTypes: {...varTypes},
+                    cVector: cVector.map(c => ({...c}))
+                });
+
+                // Verificar otimalidade (considerando M como infinito)
+                let optimal = true;
+                let pivotCol = -1;
+                
+                if (optType === 'max') {
+                    for (let j = 0; j < totalVars; j++) {
+                        // Se coeficiente de M é positivo, não é ótimo
+                        if (czRow[j].M > 0.0001) {
+                            optimal = false;
+                            if (pivotCol === -1 || czRow[j].M > czRow[pivotCol].M || 
+                               (czRow[j].M === czRow[pivotCol].M && czRow[j].numeric > czRow[pivotCol].numeric)) {
+                                pivotCol = j;
+                            }
+                        } else if (Math.abs(czRow[j].M) < 0.0001 && czRow[j].numeric > 0.0001) {
+                            optimal = false;
+                            if (pivotCol === -1 || czRow[pivotCol].M < -0.0001 || 
+                               (Math.abs(czRow[pivotCol].M) < 0.0001 && czRow[j].numeric > czRow[pivotCol].numeric)) {
+                                pivotCol = j;
+                            }
+                        }
+                    }
+                } else {
+                    for (let j = 0; j < totalVars; j++) {
+                        if (czRow[j].M < -0.0001) {
+                            optimal = false;
+                            if (pivotCol === -1 || czRow[j].M < czRow[pivotCol].M || 
+                               (czRow[j].M === czRow[pivotCol].M && czRow[j].numeric < czRow[pivotCol].numeric)) {
+                                pivotCol = j;
+                            }
+                        } else if (Math.abs(czRow[j].M) < 0.0001 && czRow[j].numeric < -0.0001) {
+                            optimal = false;
+                            if (pivotCol === -1 || czRow[pivotCol].M > 0.0001 || 
+                               (Math.abs(czRow[pivotCol].M) < 0.0001 && czRow[j].numeric < czRow[pivotCol].numeric)) {
+                                pivotCol = j;
+                            }
+                        }
+                    }
+                }
+
+                if (optimal) break;
+
+                // Calcular razões bj/aij
+                const ratios = [];
+                let pivotRow = -1;
+                let minRatio = Infinity;
+                
+                for (let i = 0; i < m; i++) {
+                    if (tableau[i][pivotCol] > 0.0001) {
+                        const ratio = tableau[i][totalVars] / tableau[i][pivotCol];
+                        ratios.push(ratio);
+                        if (ratio >= 0 && ratio < minRatio) {
+                            minRatio = ratio;
+                            pivotRow = i;
+                        }
+                    } else {
+                        ratios.push(null);
+                    }
+                }
+
+                if (pivotRow === -1) {
+                    iterations[iterations.length - 1].unbounded = true;
+                    break;
+                }
+
+                iterations[iterations.length - 1].pivotRow = pivotRow;
+                iterations[iterations.length - 1].pivotCol = pivotCol;
+                iterations[iterations.length - 1].ratios = ratios;
+                iterations[iterations.length - 1].pivotElement = tableau[pivotRow][pivotCol];
+
+                // Calcular Nova Linha Principal
+                const newPivotRow = [];
+                const pivotElement = tableau[pivotRow][pivotCol];
+                for (let j = 0; j <= totalVars; j++) {
+                    newPivotRow.push(tableau[pivotRow][j] / pivotElement);
+                }
+                iterations[iterations.length - 1].newPivotRow = newPivotRow;
+
+                // Atualizar tableau
+                const oldTableau = tableau.map(row => [...row]);
+                
+                for (let j = 0; j <= totalVars; j++) {
+                    tableau[pivotRow][j] = newPivotRow[j];
+                }
+
+                // Calcular outras linhas
+                const otherRowsCalc = [];
+                for (let i = 0; i < m; i++) {
+                    if (i !== pivotRow) {
+                        const calc = {
+                            rowIndex: i,
+                            multiplier: oldTableau[i][pivotCol],
+                            newRow: []
+                        };
+                        
+                        for (let j = 0; j <= totalVars; j++) {
+                            const newValue = oldTableau[i][j] - (oldTableau[i][pivotCol] * newPivotRow[j]);
+                            tableau[i][j] = newValue;
+                            calc.newRow.push(newValue);
+                        }
+                        otherRowsCalc.push(calc);
+                    }
+                }
+                iterations[iterations.length - 1].otherRowsCalc = otherRowsCalc;
+
+                // Atualizar base
+                basis[pivotRow] = pivotCol;
+                cBasis[pivotRow] = {...cVector[pivotCol]};
+
+                iteration++;
+            }
+
+            const solution = new Array(n).fill(0);
+            for (let i = 0; i < m; i++) {
+                if (basis[i] < n) {
+                    solution[basis[i]] = tableau[i][totalVars];
+                }
+            }
+
+            const finalZRow = [];
+            for (let j = 0; j < totalVars; j++) {
+                let numericSum = 0;
+                let mSum = 0;
+                for (let i = 0; i < m; i++) {
+                    numericSum += cBasis[i].numeric * tableau[i][j];
+                    mSum += cBasis[i].M * tableau[i][j];
+                }
+                finalZRow.push({numeric: numericSum, M: mSum});
+            }
+            let finalZNumeric = 0;
+            let finalZM = 0;
+            for (let i = 0; i < m; i++) {
+                finalZNumeric += cBasis[i].numeric * tableau[i][totalVars];
+                finalZM += cBasis[i].M * tableau[i][totalVars];
+            }
+            finalZRow.push({numeric: finalZNumeric, M: finalZM});
+
+            const optimalValue = finalZNumeric;
+
+            return {
+                iterations,
+                solution,
+                optimalValue,
+                optType,
+                varTypes,
+                numOriginalVars: n,
+                cVector
+            };
+        }
+
+        function formatMValue(val) {
+            if (typeof val === 'number') {
+                return val.toFixed(2);
+            }
+            
+            const m = val.M || 0;
+            const num = val.numeric || 0;
+            
+            if (Math.abs(m) < 0.0001 && Math.abs(num) < 0.0001) return '0';
+            if (Math.abs(m) < 0.0001) return num.toFixed(2);
+            
+            let result = '';
+            
+            if (Math.abs(m - 1) < 0.0001) {
+                result = 'M';
+            } else if (Math.abs(m + 1) < 0.0001) {
+                result = '-M';
+            } else if (Math.abs(m) > 0.0001) {
+                result = m.toFixed(2) + 'M';
+            }
+            
+            if (Math.abs(num) > 0.0001) {
+                if (num > 0) {
+                    result += (result ? '+' : '') + num.toFixed(2);
+                } else {
+                    result += num.toFixed(2);
+                }
+            }
+            
+            return result || '0';
+        }
+
+        function displayResults(result) {
+            const resultsDiv = document.getElementById('results');
+            
+            if (result.iterations[result.iterations.length - 1]?.unbounded) {
+                resultsDiv.innerHTML = `
+                    <div class="warning-box">
+                        <h3>⚠️ Solução Ilimitada</h3>
+                        <p>O problema não possui solução ótima finita.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '<div class="info-box"><strong>🔍 Método Tableau Simplex</strong><br>Variáveis de Folga (e) e Artificiais (a) • Linha C-Z • Razões bj/aij</div>';
+
+            result.iterations.forEach((iter, idx) => {
+                if (iter.unbounded) return;
+
+                html += `<div class="iteration">
+                    <h3>Iteração ${iter.iteration}</h3>`;
+
+                // Descrição do que está sendo realizado
+                if (iter.iteration === 0) {
+                    html += `<div class="info-box">
+                        <strong>📋 Descrição:</strong> Configuração inicial do tableau Simplex. Identificamos as variáveis básicas iniciais 
+                        (variáveis de folga e artificiais) e calculamos a primeira linha Z e C-Z. Analisamos a linha C-Z para verificar 
+                        se a solução atual é ótima ou se precisamos realizar iterações.
+                    </div>`;
+                } else {
+                    const enteringVar = iter.pivotCol < result.numOriginalVars ? 
+                        `x${iter.pivotCol + 1}` : 
+                        (result.varTypes[iter.pivotCol] || `var${iter.pivotCol + 1}`);
+                    
+                    const exitingVar = result.iterations[idx - 1].basis[result.iterations[idx - 1].pivotRow] < result.numOriginalVars ?
+                        `x${result.iterations[idx - 1].basis[result.iterations[idx - 1].pivotRow] + 1}` :
+                        (result.varTypes[result.iterations[idx - 1].basis[result.iterations[idx - 1].pivotRow]] || 
+                         `var${result.iterations[idx - 1].basis[result.iterations[idx - 1].pivotRow] + 1}`);
+                    
+                    html += `<div class="info-box">
+                        <strong>📋 Descrição:</strong> Nesta iteração, realizamos a troca de base: a variável <strong>${enteringVar}</strong> 
+                        entra na base substituindo <strong>${exitingVar}</strong>. Aplicamos operações de linha (pivoteamento) para 
+                        transformar o tableau, tornando a coluna da variável que entra em um vetor unitário. Recalculamos as linhas Z e C-Z 
+                        para verificar se alcançamos a otimalidade.
+                    </div>`;
+                }
+
+                if (iter.pivotRow !== undefined) {
+                    const pivotVar = iter.pivotCol < result.numOriginalVars ? 
+                        `x${iter.pivotCol + 1}` : 
+                        (result.varTypes[iter.pivotCol] || `var${iter.pivotCol + 1}`);
+                    
+                    const exitVar = iter.basis[iter.pivotRow] < result.numOriginalVars ?
+                        `x${iter.basis[iter.pivotRow] + 1}` :
+                        (result.varTypes[iter.basis[iter.pivotRow]] || `var${iter.basis[iter.pivotRow] + 1}`);
+                    
+                    html += `<div class="iteration-info">
+                        <strong>📌 Variável que entra na base:</strong> ${pivotVar}<br>
+                        <strong>📤 Variável que sai da base:</strong> ${exitVar}<br>
+                        <strong>🎯 Elemento pivô:</strong> ${iter.pivotElement.toFixed(2)}
+                    </div>`;
+                }
+
+                // Tableau Principal
+                html += '<div class="step-title">Tableau Atual</div>';
+                html += '<table><thead><tr><th>C</th><th>Variável</th>';
+                
+                // Cabeçalho com valores de C
+                for (let j = 0; j < iter.tableau[0].length - 1; j++) {
+                    if (j < result.numOriginalVars) {
+                        const cValue = formatMValue(result.cVector[j]);
+                        html += `<th>${cValue}<br>x${j + 1}</th>`;
+                    } else {
+                        const cValue = formatMValue(result.cVector[j]);
+                        const varType = result.varTypes[j] || `var${j + 1}`;
+                        html += `<th>${cValue}<br>${varType}</th>`;
+                    }
+                }
+                html += '<th>bj</th>';
+                
+                if (iter.ratios) {
+                    html += '<th>bj/aij</th>';
+                }
+                html += '</tr></thead><tbody>';
+
+                for (let i = 0; i < iter.tableau.length; i++) {
+                    const basisVar = iter.basis[i] < result.numOriginalVars ?
+                        `x${iter.basis[i] + 1}` :
+                        (result.varTypes[iter.basis[i]] || `var${iter.basis[i] + 1}`);
+                    
+                    html += `<tr><td><strong>${formatMValue(iter.cBasis[i])}</strong></td><td><strong>${basisVar}</strong></td>`;
+                    
+                    for (let j = 0; j < iter.tableau[i].length; j++) {
+                        const isPivot = (iter.pivotRow === i && iter.pivotCol === j);
+                        const cellClass = isPivot ? 'pivot' : '';
+                        html += `<td class="${cellClass}">${iter.tableau[i][j].toFixed(2)}</td>`;
+                    }
+                    
+                    if (iter.ratios) {
+                        const ratio = iter.ratios[i];
+                        html += `<td>${ratio !== null ? ratio.toFixed(2) : '-'}</td>`;
+                    }
+                    html += '</tr>';
+                }
+
+                // Linha Z
+                html += '<tr class="z-row"><td></td><td><strong>Z</strong></td>';
+                for (let j = 0; j < iter.zRow.length; j++) {
+                    html += `<td>${formatMValue(iter.zRow[j])}</td>`;
+                }
+                if (iter.ratios) html += '<td></td>';
+                html += '</tr>';
+
+                // Linha C - Z
+                html += '<tr class="cz-row"><td></td><td><strong>C - Z</strong></td>';
+                for (let j = 0; j < iter.czRow.length; j++) {
+                    const isEntering = (iter.pivotCol === j);
+                    const cellClass = isEntering ? 'pivot' : '';
+                    html += `<td class="${cellClass}">${formatMValue(iter.czRow[j])}</td>`;
+                }
+                if (iter.ratios) html += '<td></td>';
+                html += '</tr>';
+
+                html += '</tbody></table>';
+
+                // Mostrar cálculos detalhados se houver pivô
+                if (iter.newPivotRow) {
+                    html += '<div class="step-title">📐 Cálculos da Nova Iteração</div>';
+                    
+                    html += `<div class="info-box">
+                        <strong>🔄 Processo de Pivoteamento:</strong> O pivoteamento consiste em transformar a coluna da variável 
+                        que entra (pivô) em um vetor unitário. Primeiro, dividimos a linha do pivô pelo elemento pivô para obter 
+                        1 na posição do pivô. Depois, eliminamos os demais elementos da coluna do pivô subtraindo múltiplos adequados 
+                        da nova linha principal.
+                    </div>`;
+                    
+                    const pivotRowVar = iter.basis[iter.pivotRow] < result.numOriginalVars ?
+                        `x${iter.basis[iter.pivotRow] + 1}` :
+                        (result.varTypes[iter.basis[iter.pivotRow]] || `var${iter.basis[iter.pivotRow] + 1}`);
+                    
+                    // Nova Linha Principal
+                    html += `<div class="iteration-info"><strong>Nova Linha Principal (NL Principal):</strong> Linha Antiga (${pivotRowVar}) ÷ Pivô (${iter.pivotElement.toFixed(2)})</div>`;
+                    html += '<table><thead><tr><th>Operação</th>';
+                    for (let j = 0; j < iter.newPivotRow.length - 1; j++) {
+                        if (j < result.numOriginalVars) {
+                            html += `<th>x${j + 1}</th>`;
+                        } else {
+                            html += `<th>${result.varTypes[j] || `var${j + 1}`}</th>`;
+                        }
+                    }
+                    html += '<th>bj</th></tr></thead><tbody>';
+                    
+                    html += '<tr class="nl-row"><td>NL Principal</td>';
+                    for (let j = 0; j < iter.newPivotRow.length; j++) {
+                        html += `<td>${iter.newPivotRow[j].toFixed(2)}</td>`;
+                    }
+                    html += '</tr></tbody></table>';
+
+                    // Outras linhas
+                    if (iter.otherRowsCalc && iter.otherRowsCalc.length > 0) {
+                        html += `<div class="iteration-info">
+                            <strong>Demais Linhas:</strong> Linha Antiga - (Multiplicador × NL Principal)<br>
+                            <em>O multiplicador é o valor atual na coluna do pivô que queremos zerar.</em>
+                        </div>`;
+                        
+                        iter.otherRowsCalc.forEach(calc => {
+                            const rowVar = iter.basis[calc.rowIndex] < result.numOriginalVars ?
+                                `x${iter.basis[calc.rowIndex] + 1}` :
+                                (result.varTypes[iter.basis[calc.rowIndex]] || `var${iter.basis[calc.rowIndex] + 1}`);
+                            
+                            html += `<table style="margin-top: 15px;"><thead><tr><th>Nova Linha ${rowVar}<br>(Antiga: ${rowVar})</th>`;
+                            for (let j = 0; j < calc.newRow.length - 1; j++) {
+                                if (j < result.numOriginalVars) {
+                                    html += `<th>x${j + 1}</th>`;
+                                } else {
+                                    html += `<th>${result.varTypes[j] || `var${j + 1}`}</th>`;
+                                }
+                            }
+                            html += '<th>bj</th></tr></thead><tbody>';
+                            
+                            html += `<tr class="calc-row"><td>Multiplicador: ${calc.multiplier.toFixed(2)}</td>`;
+                            for (let j = 0; j < calc.newRow.length; j++) {
+                                html += `<td>${calc.newRow[j].toFixed(2)}</td>`;
+                            }
+                            html += '</tr></tbody></table>';
+                        });
+                    }
+                }
+
+                // Verificar se é a última iteração (solução ótima)
+                if (idx === result.iterations.length - 1 && !iter.pivotRow) {
+                    html += `<div class="info-box" style="background: #e8f5e9; border-left-color: #4caf50;">
+                        <strong>✅ Condição de Otimalidade Atingida:</strong> Todos os valores na linha C-Z são ${result.optType === 'max' ? 'menores ou iguais a zero' : 'maiores ou iguais a zero'}. 
+                        Isso indica que não existem mais variáveis que possam melhorar o valor da função objetivo. A solução atual é ótima!
+                    </div>`;
+                }
+
+                html += '</div>';
+            });
+
+            html += `<div class="final-result">
+                <h2>🎯 Solução Ótima Encontrada!</h2>
+                <p><strong>Valor ${result.optType === 'max' ? 'Máximo' : 'Mínimo'} de Z:</strong> ${result.optimalValue.toFixed(4)}</p>`;
+
+            for (let i = 0; i < result.solution.length; i++) {
+                html += `<p><strong>x${i + 1} =</strong> ${result.solution[i].toFixed(4)}</p>`;
+            }
+            
+            html += `<p style="margin-top: 15px; font-size: 0.9em;">Total de iterações: ${result.iterations.length - 1}</p>
+            </div>`;
+
+            resultsDiv.innerHTML = html;
+            resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        document.getElementById('numVars').addEventListener('change', updateInputs);
+        document.getElementById('numConstraints').addEventListener('change', updateInputs);
+        updateInputs();
+    </script>
 </body>
 </html>
